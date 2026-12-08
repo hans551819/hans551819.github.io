@@ -148,6 +148,7 @@
     .hint{font-size:11px}
     .card>summary{padding:13px 14px}
     .card .cbody{padding:0 14px 14px}
+    input[type=text],textarea,select{font-size:16px}
   }
 </style>
 </head>
@@ -354,7 +355,7 @@ const BRANDS = {
     chipBg:'#111111', chipInk:'#FFFFFF',
     hlStyle:'invert', hlColor:'#111111', hlInk:'#FFFFFF',
     badgeBg:'#FFFFFF', badgeInk:'#111111',
-    coverBase:'#0E0E0C', coverGlow:'rgba(255,255,255,0.10)', coverGlow2:'rgba(255,255,255,0.03)',
+    coverBase:'#0E0E0C', coverGlow:'rgba(255,255,255,0.16)', coverGlow2:'rgba(255,255,255,0.05)',
     name:'moa MAGAZINE'
   },
   siseon: {
@@ -364,7 +365,7 @@ const BRANDS = {
     chipBg:'#D9FF5C', chipInk:'#111111',
     hlStyle:'fluor', hlColor:'#D9FF5C', hlInk:'#111111',
     badgeBg:'#D9FF5C', badgeInk:'#111111',
-    coverBase:'#0D0D0B', coverGlow:'rgba(217,255,92,0.16)', coverGlow2:'rgba(217,255,92,0.04)',
+    coverBase:'#0D0D0B', coverGlow:'rgba(217,255,92,0.26)', coverGlow2:'rgba(217,255,92,0.07)',
     name:'siseon PAPER'
   }
 };
@@ -754,9 +755,12 @@ function drawChip(ctx, text, x, cy, o){
   const w = measureText(ctx,text,size,weight,tracking);
   const h = size + padY*2;
   const bx = o.align === 'left' ? x : (o.align === 'center' ? x - (w + padX*2)/2 : x - w - padX*2);
+  ctx.save();
+  if (o.shadow){ ctx.shadowColor = 'rgba(0,0,0,0.32)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 8; }
   ctx.fillStyle = o.bg;
   rr(ctx, bx, cy - h/2, w + padX*2, h, o.radius == null ? 5 : o.radius);
   ctx.fill();
+  ctx.restore();
   drawText(ctx, text, bx + padX, cy + size*0.355, {size:size, weight:weight, tracking:tracking, color:o.ink});
   return w + padX*2;
 }
@@ -806,26 +810,27 @@ function drawCover(ctx, b, sl, idx, total){
   }
   // darkness
   const d = clamp(sl.darkness == null ? 0.55 : sl.darkness, 0, 1);
-  const bottom = 0.42 + 0.58*d;
-  const mid = 0.10 + 0.55*d;
-  const g = ctx.createLinearGradient(0, H*0.26, 0, H);
+  const bottom = 0.56 + 0.44*d;
+  const mid = 0.34 + 0.44*d;
+  const upper = 0.12 + 0.34*d;
+  const g = ctx.createLinearGradient(0, H*0.24, 0, H);
   g.addColorStop(0, 'rgba(8,8,7,0)');
-  g.addColorStop(0.42, 'rgba(8,8,7,' + (mid*0.55).toFixed(3) + ')');
-  g.addColorStop(0.72, 'rgba(8,8,7,' + (mid).toFixed(3) + ')');
+  g.addColorStop(0.36, 'rgba(8,8,7,' + upper.toFixed(3) + ')');
+  g.addColorStop(0.68, 'rgba(8,8,7,' + mid.toFixed(3) + ')');
   g.addColorStop(1, 'rgba(6,6,5,' + bottom.toFixed(3) + ')');
-  ctx.fillStyle = g; ctx.fillRect(0,H*0.26,W,H - H*0.26);
+  ctx.fillStyle = g; ctx.fillRect(0,H*0.24,W,H - H*0.24);
   const gt = ctx.createLinearGradient(0,0,0,260);
   gt.addColorStop(0,'rgba(8,8,7,' + (0.34*d + 0.10).toFixed(3) + ')');
   gt.addColorStop(1,'rgba(8,8,7,0)');
   ctx.fillStyle = gt; ctx.fillRect(0,0,W,260);
 
   const logoTop = deck().style.logoPos === 'top';
-  const logoH = S(40);
+  const logoH = S(44);
   const bottomY = H - M;
 
   // badge
   const badgeText = (sl.badge === '__custom' ? (sl.badgeCustom || 'ISSUE') : (sl.badge || 'ISSUE')).toUpperCase();
-  drawChip(ctx, badgeText, M, M + 30, {bg:b.badgeBg, ink:b.badgeInk, size:S(22), tracking:0.16, align:'left', padY:S(22)*0.52, padX:22, radius:4});
+  drawChip(ctx, badgeText, M, M + 30, {bg:b.badgeBg, ink:b.badgeInk, size:S(22), tracking:0.16, align:'left', padY:S(22)*0.52, padX:22, radius:4, shadow:true});
 
   // text stack anchored to the bottom
   let cursor = bottomY - (deck().style.logo && !logoTop ? logoH + 30 : 0);
@@ -837,14 +842,14 @@ function drawCover(ctx, b, sl, idx, total){
   const subTop = cursor - subH;
 
   const titleFit = fitBlock(ctx, parseRuns(sl.title || ''), {
-    size:S(104), min:S(54), maxW:W-2*M, maxLines:3, maxH:H*0.46, weight:900, tracking:-0.045, lineHeight:1.13
+    size:S(104), min:S(54), maxW:W-2*M, maxLines:3, maxH:H*0.46, weight:900, tracking:-0.045, lineHeight:1.17
   });
-  const titleLH = titleFit.size * 1.13;
+  const titleLH = titleFit.size * 1.17;
   let titleH = 0;
   titleFit.lines.forEach(function(l){ titleH += l.length ? titleLH : titleLH*0.62; });
   const titleTop = subTop - (subH ? 30 : 0) - titleH;
 
-  drawTextLines(ctx, titleFit.lines, M, titleTop, {size:titleFit.size, weight:900, tracking:-0.045, color:'#FFFFFF', lineHeight:1.13});
+  drawTextLines(ctx, titleFit.lines, M, titleTop, {size:titleFit.size, weight:900, tracking:-0.045, color:'#FFFFFF', lineHeight:1.17});
   if (subLines.length) drawTextLines(ctx, subLines, M, subTop, {size:subSize, weight:500, tracking:-0.01, color:'rgba(255,255,255,0.82)', lineHeight:1.42});
 
   // logo
@@ -875,7 +880,7 @@ function drawBody(ctx, b, sl, idx, total){
   });
 
   drawFootRow(ctx, b, sl);
-  if (deck().style.logo && !topLogoOn()) drawLogo(ctx, b, 'left', H - M, S(34), false);
+  if (deck().style.logo && !topLogoOn()) drawLogo(ctx, b, 'left', H - M, S(40), false);
   if (topLogoOn()) drawLogo(ctx, b, 'right', M + 30 + S(28), S(28), false);
 }
 
@@ -914,8 +919,8 @@ function drawCompare(ctx, b, sl, idx, total){
     const tlines = wrapRuns(ctx, [{t:text||'', hl:false}], innerW, tfit.size, 500, -0.01);
     const textH = tlines.length * tfit.size * 1.62;
     const startY = y + Math.max(ip*0.85, (h - (S(56) + textH)) / 2);
-    drawText(ctx, (label||'').toUpperCase(), x+ip, startY + S(25)*0.86, {
-      size:S(25), weight:800, tracking:0.06, color: filled ? b.accentInk : b.sub
+    drawText(ctx, (label||'').toUpperCase(), x+ip, startY + S(27)*0.86, {
+      size:S(27), weight:800, tracking:0.06, color: filled ? b.accentInk : b.sub
     });
     drawRuns(ctx, [{t:text||'', hl:false}], x+ip, startY + S(56), {
       size:tfit.size, weight:500, tracking:-0.01, lineHeight:1.62, maxW:innerW, color:inkColor, brand:b
@@ -931,7 +936,7 @@ function drawCompare(ctx, b, sl, idx, total){
   }
 
   drawFootRow(ctx, b, sl);
-  if (deck().style.logo && !topLogoOn()) drawLogo(ctx, b, 'left', H - M, S(34), false);
+  if (deck().style.logo && !topLogoOn()) drawLogo(ctx, b, 'left', H - M, S(40), false);
   if (topLogoOn()) drawLogo(ctx, b, 'right', M + 30 + S(28), S(28), false);
 }
 
