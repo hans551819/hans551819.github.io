@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="ko" data-brand="moa">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#F4F4F0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="캐러셀">
+<title>인스타 캐러셀 제작기 · moa / siseon</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111111'/%3E%3Ctext x='32' y='45' font-family='Arial' font-size='34' font-weight='bold' fill='%23ffffff' text-anchor='middle'%3Em%3C/text%3E%3C/svg%3E">
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#F3F3EF; --panel:#FFFFFF; --panel-2:#FAFAF7; --ink:#12120F; --sub:#77776E; --line:#E2E2DA;
+    --accent:#12120F; --accent-ink:#FFFFFF; --hl:#EDEDE6;
+    --radius:16px; --shadow:0 14px 40px rgba(15,15,12,.10);
+    --safe-b:env(safe-area-inset-bottom,0px);
+  }
+  html[data-brand="siseon"]{
+    --bg:#0C0C0B; --panel:#151513; --panel-2:#1B1B18; --ink:#F5F5EE; --sub:#8D8D83; --line:#2B2B27;
+    --accent:#D9FF5C; --accent-ink:#111111; --hl:#232320;
+    --shadow:0 14px 40px rgba(0,0,0,.5);
+  }
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink); min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic","Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased; -webkit-tap-highlight-color:transparent;
+    transition:background .25s ease,color .25s ease;
+  }
+  button,input,textarea,select{font-family:inherit}
+  .topbar{
+    position:sticky; top:0; z-index:40; display:flex; align-items:center; justify-content:space-between;
+    gap:12px; padding:12px 22px; background:var(--bg);
+    backdrop-filter:saturate(160%) blur(14px); -webkit-backdrop-filter:saturate(160%) blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .brandmark{display:flex; align-items:baseline; gap:9px; min-width:0}
+  .brandmark b{font-size:14.5px; font-weight:800; letter-spacing:-.02em; white-space:nowrap}
+  .brandmark span{font-size:10.5px; font-weight:700; color:var(--sub); letter-spacing:.06em; white-space:nowrap}
+  .seg{display:flex; background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:3px; gap:3px}
+  .seg button{
+    border:0; background:transparent; color:var(--sub); font-weight:800; font-size:12.5px;
+    padding:8px 13px; border-radius:999px; cursor:pointer; letter-spacing:-.01em; white-space:nowrap;
+    transition:background .18s ease,color .18s ease;
+  }
+  .seg button.on{background:var(--accent); color:var(--accent-ink)}
+  main{
+    display:grid; grid-template-columns:minmax(0,1fr) 404px; gap:26px;
+    max-width:1460px; margin:0 auto; padding:20px 22px 40px; align-items:start;
+  }
+  /* ---------- stage ---------- */
+  .stagecol{position:sticky; top:70px; display:flex; flex-direction:column; gap:12px; min-width:0}
+  .stage{display:flex; justify-content:center; min-width:0}
+  .frame{
+    aspect-ratio:4/5; width:100%; max-width:calc((100vh - 250px) * .8); max-height:calc(100vh - 250px);
+    border-radius:12px; overflow:hidden; box-shadow:var(--shadow); background:#fff; position:relative;
+    cursor:zoom-in;
+  }
+  .frame canvas{display:block; width:100%; height:100%}
+  .hint{display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:11.5px; color:var(--sub); font-weight:600; padding:0 2px}
+  .hint b{color:var(--ink); font-weight:800}
+  .strip{display:flex; gap:9px; overflow-x:auto; padding:4px 2px 6px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+  .strip::-webkit-scrollbar{display:none}
+  .thumb{
+    position:relative; flex:0 0 auto; width:70px; padding:0; border:2px solid transparent; border-radius:9px;
+    background:transparent; cursor:pointer; line-height:0; overflow:hidden;
+  }
+  .thumb canvas{width:100%; height:auto; display:block; border-radius:7px; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.12)}
+  .thumb.on{border-color:var(--accent)}
+  .thumb .n{
+    position:absolute; left:3px; top:3px; font-size:9.5px; font-weight:800; line-height:1; padding:3px 5px;
+    border-radius:4px; background:rgba(0,0,0,.55); color:#fff; letter-spacing:.03em;
+  }
+  .thumb.on .n{background:var(--accent); color:var(--accent-ink)}
+  .add{
+    flex:0 0 auto; width:70px; height:87.5px; border:1.5px dashed var(--line); border-radius:9px; background:transparent;
+    color:var(--sub); font-size:20px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  }
+  .add:active{background:var(--panel)}
+  .rowbtns{display:flex; gap:6px; flex-wrap:wrap}
+  .rowbtns .btn{flex:1 1 0; padding:9px 6px; font-size:12px; border-radius:9px}
+  /* ---------- panel ---------- */
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); margin-bottom:11px; overflow:hidden; transition:background .25s ease,border-color .25s ease}
+  .card>summary{
+    list-style:none; cursor:pointer; padding:14px 16px; display:flex; align-items:center; justify-content:space-between;
+    font-weight:800; font-size:12.5px; letter-spacing:.01em;
+  }
+  .card>summary::-webkit-details-marker{display:none}
+  .card>summary::after{content:""; width:7px; height:7px; border-right:1.8px solid var(--sub); border-bottom:1.8px solid var(--sub); transform:rotate(45deg); margin-left:8px; transition:transform .2s}
+  .card[open]>summary::after{transform:rotate(-135deg)}
+  .card .cbody{padding:0 16px 16px}
+  .field{margin-bottom:11px}
+  .field:last-child{margin-bottom:0}
+  .field>label{display:block; font-size:10.5px; font-weight:800; color:var(--sub); letter-spacing:.05em; margin-bottom:5px}
+  input[type=text],textarea,select{
+    width:100%; background:var(--panel-2); border:1px solid var(--line); color:var(--ink); border-radius:9px;
+    padding:9px 11px; font-size:13.5px; line-height:1.5; outline:none; transition:border-color .15s ease;
+  }
+  textarea{resize:vertical; min-height:38px}
+  input[type=text]:focus,textarea:focus,select:focus{border-color:var(--accent)}
+  select{appearance:none; -webkit-appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--sub) 50%),linear-gradient(135deg,var(--sub) 50%,transparent 50%); background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%; background-size:5px 5px,5px 5px; background-repeat:no-repeat; padding-right:30px}
+  input[type=range]{width:100%; accent-color:var(--accent); margin:2px 0}
+  .btn{
+    border:1px solid var(--line); background:var(--panel-2); color:var(--ink); border-radius:9px;
+    padding:10px 13px; font-weight:800; font-size:12.5px; cursor:pointer; letter-spacing:-.01em;
+    transition:transform .1s ease,opacity .15s ease;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn.primary{background:var(--accent); color:var(--accent-ink); border-color:transparent}
+  .btn.block{width:100%}
+  .btn.sm{padding:7px 10px; font-size:11.5px}
+  .btn:disabled{opacity:.45}
+  .segmini{display:flex; background:var(--panel-2); border:1px solid var(--line); border-radius:9px; padding:3px; gap:3px}
+  .segmini button{flex:1 1 0; border:0; background:transparent; color:var(--sub); font-weight:800; font-size:11.5px; padding:7px 4px; border-radius:7px; cursor:pointer}
+  .segmini button.on{background:var(--accent); color:var(--accent-ink)}
+  .toggle{display:flex; align-items:center; justify-content:space-between; gap:10px}
+  .switch{position:relative; width:42px; height:25px; border-radius:999px; background:var(--line); border:0; cursor:pointer; flex:0 0 auto; transition:background .18s}
+  .switch::after{content:""; position:absolute; top:3px; left:3px; width:19px; height:19px; border-radius:50%; background:#fff; transition:transform .18s ease; box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .switch.on{background:var(--accent)}
+  .switch.on::after{transform:translateX(17px)}
+  .note{font-size:11px; line-height:1.55; color:var(--sub); font-weight:600; margin:8px 0 0}
+  .photobox{display:flex; align-items:center; gap:10px; margin-top:2px}
+  .photobox .pv{width:44px; height:55px; border-radius:7px; background:var(--panel-2); border:1px solid var(--line); object-fit:cover; display:block}
+  .sectitle{font-size:10.5px; font-weight:800; letter-spacing:.06em; color:var(--sub); margin:14px 0 7px}
+  .sectitle:first-child{margin-top:0}
+  .hidden{display:none !important}
+  .toast{
+    position:fixed; left:50%; bottom:calc(22px + var(--safe-b)); transform:translate(-50%,14px); z-index:120;
+    background:#111; color:#fff; font-size:12.5px; font-weight:700; padding:11px 17px; border-radius:999px;
+    box-shadow:0 10px 30px rgba(0,0,0,.25); opacity:0; pointer-events:none; transition:opacity .2s,transform .2s; max-width:88vw; text-align:center;
+  }
+  html[data-brand="siseon"] .toast{background:var(--accent); color:var(--accent-ink)}
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+  /* fullscreen */
+  .stagecol.zoom .stage{position:fixed; inset:0; z-index:100; background:rgba(8,8,8,.94); align-items:center; padding:16px; backdrop-filter:blur(6px)}
+  .stagecol.zoom .frame{max-width:min(92vw,calc(92vh * .8)); max-height:92vh; cursor:zoom-out; box-shadow:none}
+  .stagecol.zoom .hint,.stagecol.zoom .strip,.stagecol.zoom .rowbtns{visibility:hidden}
+  @media (max-width:980px){
+    main{grid-template-columns:1fr; gap:14px; padding:12px 12px calc(28px + var(--safe-b))}
+    .topbar{padding:10px 14px; gap:8px}
+    .brandmark b{font-size:13px}
+    .brandmark span{display:none}
+    .stagecol{position:sticky; top:53px; z-index:20; background:var(--bg); padding:6px 0 4px; gap:9px}
+    .frame{max-width:min(100%,calc(46vh * .8)); max-height:46vh}
+    .hint{font-size:11px}
+    .card>summary{padding:13px 14px}
+    .card .cbody{padding:0 14px 14px}
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brandmark"><b>캐러셀 제작기</b><span>4:5 · 1080×1350</span></div>
+  <div class="seg" id="brandseg">
+    <button type="button" data-brand="moa" class="on">모아 매거진</button>
+    <button type="button" data-brand="siseon">시선 페이퍼</button>
+  </div>
+</header>
+
+<main>
+  <section class="stagecol" id="stagecol">
+    <div class="stage">
+      <div class="frame" id="frame"><canvas id="preview" width="1080" height="1350"></canvas></div>
+    </div>
+    <div class="hint">
+      <span><b id="hintname">표지</b> · <span id="hintidx">1 / 3</span></span>
+      <span>탭하면 크게 보기</span>
+    </div>
+    <div class="strip" id="strip"></div>
+    <div class="rowbtns">
+      <button class="btn sm" id="btnDup">복제</button>
+      <button class="btn sm" id="btnLeft">◀ 앞으로</button>
+      <button class="btn sm" id="btnRight">뒤로 ▶</button>
+      <button class="btn sm" id="btnDel">삭제</button>
+    </div>
+  </section>
+
+  <aside class="panel" id="panel">
+    <details class="card" open>
+      <summary>슬라이드 구성</summary>
+      <div class="cbody">
+        <div class="field">
+          <label>레이아웃</label>
+          <select id="f-layout">
+            <option value="cover">표지 (사진 + 제목)</option>
+            <option value="body">본문 카드</option>
+            <option value="compare">비교 · 밸런스</option>
+          </select>
+        </div>
+        <div class="field" data-for="cover">
+          <label>상단 뱃지</label>
+          <select id="f-badge">
+            <option value="ISSUE">ISSUE</option>
+            <option value="PICK">PICK</option>
+            <option value="NEW">NEW</option>
+            <option value="LOVE">LOVE</option>
+            <option value="BALANCE">BALANCE</option>
+            <option value="__custom">직접 입력</option>
+          </select>
+          <input type="text" id="f-badgeCustom" placeholder="뱃지 문구" style="margin-top:6px">
+        </div>
+      </div>
+    </details>
+
+    <details class="card" open>
+      <summary>내용</summary>
+      <div class="cbody">
+        <div class="field" data-for="cover body compare">
+          <label>카테고리 태그 (본문 · 비교)</label>
+          <input type="text" id="f-category" placeholder="TREND">
+        </div>
+        <div class="field" data-for="cover">
+          <label>제목 (줄바꿈으로 2줄)</label>
+          <textarea id="f-title" rows="2" placeholder="첫 줄&#10;둘째 줄"></textarea>
+        </div>
+        <div class="field" data-for="cover">
+          <label>서브 카피</label>
+          <input type="text" id="f-subtitle" placeholder="한 줄 설명">
+        </div>
+        <div class="field" data-for="body">
+          <label>헤드라인</label>
+          <textarea id="f-headline" rows="2" placeholder="굵은 제목"></textarea>
+        </div>
+        <div class="field" data-for="body">
+          <label>본문 — **단어** 는 형광펜 강조</label>
+          <textarea id="f-body" rows="7" placeholder="본문을 입력하세요. **이렇게** 감싸면 포인트 컬러로 강조됩니다."></textarea>
+        </div>
+        <div class="field" data-for="compare">
+          <label>질문</label>
+          <textarea id="f-question" rows="2" placeholder="당신은 어느 쪽인가요?"></textarea>
+        </div>
+        <div class="field" data-for="compare">
+          <label>배치</label>
+          <div class="segmini" id="f-compareLayout">
+            <button type="button" data-v="split">좌우 2단</button>
+            <button type="button" data-v="stack">상하 2단</button>
+          </div>
+        </div>
+        <div class="field" data-for="compare">
+          <label>A 칸</label>
+          <input type="text" id="f-aLabel" placeholder="여자 입장">
+          <textarea id="f-aText" rows="3" placeholder="A 설명" style="margin-top:6px"></textarea>
+        </div>
+        <div class="field" data-for="compare">
+          <label>B 칸</label>
+          <input type="text" id="f-bLabel" placeholder="남자 입장">
+          <textarea id="f-bText" rows="3" placeholder="B 설명" style="margin-top:6px"></textarea>
+        </div>
+        <div class="field" data-for="body compare">
+          <label>하단 문구 (선택)</label>
+          <input type="text" id="f-footer" placeholder="moa 편집부">
+        </div>
+      </div>
+    </details>
+
+    <details class="card" open data-for="cover">
+      <summary>표지 사진</summary>
+      <div class="cbody">
+        <div class="photobox">
+          <img class="pv" id="pvphoto" alt="">
+          <div style="flex:1; min-width:0">
+            <input type="file" id="f-photo" accept="image/*" style="width:100%; font-size:11.5px; color:var(--sub)">
+            <div style="display:flex; gap:6px; margin-top:6px">
+              <button class="btn sm" id="btnPhotoDel" type="button">사진 지우기</button>
+            </div>
+          </div>
+        </div>
+        <div class="field" style="margin-top:11px">
+          <label>사진 위치</label>
+          <div class="segmini" id="f-photoFit">
+            <button type="button" data-v="top">위</button>
+            <button type="button" data-v="center">가운데</button>
+            <button type="button" data-v="bottom">아래</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>어두움 <span id="darkval" style="color:var(--sub)"></span></label>
+          <input type="range" id="f-darkness" min="0" max="100" step="1">
+        </div>
+      </div>
+    </details>
+
+    <details class="card" open>
+      <summary>로고 · 스타일</summary>
+      <div class="cbody">
+        <div class="field toggle">
+          <label style="margin:0">로고 표시</label>
+          <button class="switch" id="sw-logo" type="button"></button>
+        </div>
+        <div class="field" data-for="all">
+          <label>로고 위치</label>
+          <div class="segmini" id="g-logoPos">
+            <button type="button" data-v="bottom">하단</button>
+            <button type="button" data-v="top">상단</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>로고 스타일</label>
+          <select id="g-logoVariant">
+            <option value="auto">자동 (배경에 맞춰)</option>
+            <option value="ink">잉크 (검정)</option>
+            <option value="white">화이트 (반전)</option>
+            <option value="badge">화이트 뱃지</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>글자 크기 <span id="scaleval" style="color:var(--sub)"></span></label>
+          <input type="range" id="g-typeScale" min="88" max="116" step="1">
+        </div>
+      </div>
+    </details>
+
+    <details class="card" open>
+      <summary>내보내기</summary>
+      <div class="cbody">
+        <button class="btn primary block" id="btnPng" type="button">현재 카드 PNG 저장</button>
+        <div style="display:flex; gap:8px; margin-top:8px">
+          <button class="btn block" id="btnAll" type="button">전체 순차 저장</button>
+          <button class="btn block" id="btnZip" type="button">전체 ZIP</button>
+        </div>
+        <p class="note">1080×1350 PNG로 저장됩니다. 여러 장을 한 번에 받을 때 브라우저가 다운로드 허용을 한 번 더 물을 수 있어요 — 막히면 <b>전체 ZIP</b>을 눌러 주세요. 아이폰은 ‘파일’ 앱에 저장됩니다.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>도움말 · 초기화</summary>
+      <div class="cbody">
+        <p class="note" style="margin-top:0">본문에서 <b>**이렇게**</b> 감싼 단어는 브랜드 포인트 컬러 형광펜으로 칠해집니다. 표지 제목은 엔터로 줄을 나누면 그 줄 그대로 나가요. 작업 내용은 이 브라우저에 자동 저장됩니다.</p>
+        <button class="btn block" id="btnReset" type="button">이 브랜드 예시로 되돌리기</button>
+      </div>
+    </details>
+    <p class="note" style="text-align:center; margin:14px 0 0">moa MAGAZINE · siseon PAPER</p>
+  </aside>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+const W = 1080, H = 1350, M = 88;
+const FONT = '-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic","Helvetica Neue",Arial,sans-serif';
+
+/* ---------------------------------------------------------------- brands */
+const BRANDS = {
+  moa: {
+    id:'moa', label:'모아 매거진',
+    paper:'#FFFFFF', ink:'#111111', bodyInk:'#33332F', sub:'#8A8A82', line:'#E4E4DD',
+    accent:'#111111', accentInk:'#FFFFFF',
+    chipBg:'#111111', chipInk:'#FFFFFF',
+    hlStyle:'invert', hlColor:'#111111', hlInk:'#FFFFFF',
+    badgeBg:'#FFFFFF', badgeInk:'#111111',
+    coverBase:'#0E0E0C', coverGlow:'rgba(255,255,255,0.10)', coverGlow2:'rgba(255,255,255,0.03)',
+    name:'moa MAGAZINE'
+  },
+  siseon: {
+    id:'siseon', label:'시선 페이퍼',
+    paper:'#FFFFFF', ink:'#111111', bodyInk:'#242422', sub:'#7C7C72', line:'#E6E6DE',
+    accent:'#D9FF5C', accentInk:'#111111',
+    chipBg:'#D9FF5C', chipInk:'#111111',
+    hlStyle:'fluor', hlColor:'#D9FF5C', hlInk:'#111111',
+    badgeBg:'#D9FF5C', badgeInk:'#111111',
+    coverBase:'#0D0D0B', coverGlow:'rgba(217,255,92,0.16)', coverGlow2:'rgba(217,255,92,0.04)',
+    name:'siseon PAPER'
+  }
+};
+
+/* ---------------------------------------------------------------- utils */
+const $ = (s,r)=> (r||document).querySelector(s);
+const $$ = (s,r)=> Array.prototype.slice.call((r||document).querySelectorAll(s));
+const pad2 = n => String(n).padStart(2,'0');
+const uid = () => Math.random().toString(36).slice(2,9);
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+const clamp = (v,a,b)=> Math.max(a, Math.min(b, v));
+
+function rr(ctx,x,y,w,h,r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.lineTo(x+w-r,y); ctx.arcTo(x+w,y,x+w,y+r,r);
+  ctx.lineTo(x+w,y+h-r); ctx.arcTo(x+w,y+h,x+w-r,y+h,r);
+  ctx.lineTo(x+r,y+h); ctx.arcTo(x,y+h,x,y+h-r,r);
+  ctx.lineTo(x,y+r); ctx.arcTo(x,y,x+r,y,r);
+  ctx.closePath();
+}
+
+/* ---------------------------------------------------------------- canvas text */
+const supportsLS = (function(){
+  try { const c = document.createElement('canvas').getContext('2d'); c.letterSpacing = '2px'; return c.letterSpacing === '2px'; }
+  catch(e){ return false; }
+})();
+
+function setFont(ctx,size,weight,tracking){
+  ctx.font = weight + ' ' + size.toFixed(2) + 'px ' + FONT;
+  if (supportsLS) ctx.letterSpacing = ((tracking||0)*size).toFixed(2) + 'px';
+}
+function measureText(ctx,text,size,weight,tracking){
+  text = String(text);
+  if (!text) return 0;
+  setFont(ctx,size,weight,tracking);
+  if (supportsLS) return ctx.measureText(text).width;
+  let w = 0;
+  for (const ch of text) w += ctx.measureText(ch).width + (tracking||0)*size;
+  return w - (tracking||0)*size;
+}
+function drawText(ctx,text,x,y,o){
+  o = o || {};
+  text = String(text == null ? '' : text);
+  if (!text) return 0;
+  const size = o.size || 32, weight = o.weight || 400, tracking = o.tracking || 0, align = o.align || 'left';
+  setFont(ctx,size,weight,tracking);
+  ctx.fillStyle = o.color || '#111111';
+  ctx.textBaseline = 'alphabetic';
+  const w = measureText(ctx,text,size,weight,tracking);
+  if (supportsLS){
+    ctx.textAlign = align;
+    ctx.fillText(text,x,y);
+  } else {
+    ctx.textAlign = 'left';
+    let cx = align === 'center' ? x - w/2 : (align === 'right' ? x - w : x);
+    for (const ch of text){
+      ctx.fillText(ch,cx,y);
+      cx += ctx.measureText(ch).width + tracking*size;
+    }
+  }
+  return w;
+}
+
+/* split "**highlight**" into runs */
+function parseRuns(text){
+  const s = String(text == null ? '' : text);
+  const runs = [];
+  const re = /\*\*([^*]+)\*\*/g;
+  let last = 0, m;
+  while ((m = re.exec(s))){
+    if (m.index > last) runs.push({t:s.slice(last,m.index), hl:false});
+    runs.push({t:m[1], hl:true});
+    last = m.index + m[0].length;
+  }
+  if (last < s.length) runs.push({t:s.slice(last), hl:false});
+  return runs.length ? runs : [{t:'', hl:false}];
+}
+
+function tokenize(runs){
+  const toks = [];
+  for (const r of runs){
+    const parts = r.t.match(/\n|[A-Za-z0-9@#%&$+\-–—'"’”]+|[^\S\n]+|[\s\S]/g) || [];
+    for (const p of parts) toks.push({t:p, hl:r.hl});
+  }
+  return toks;
+}
+const PUNCT_HEAD = /^[.,!?~·:;)\]…’”'"]/;
+
+function wrapRuns(ctx, runs, maxW, size, weight, tracking){
+  const toks = tokenize(runs);
+  const lines = [];
+  let line = [], lineW = 0;
+  const mw = t => measureText(ctx,t,size,weight,tracking);
+  for (let i=0;i<toks.length;i++){
+    const tk = toks[i];
+    if (tk.t === '\n'){
+      lines.push(line); line = []; lineW = 0;
+      continue;
+    }
+    if (/^[^\S\n]+$/.test(tk.t)){
+      if (!line.length) continue;
+      line.push({t:' ', hl:tk.hl}); lineW += mw(' ');
+      continue;
+    }
+    let w = mw(tk.t);
+    if (w > maxW && tk.t.length > 1){
+      let cur = '';
+      for (const ch of tk.t){
+        if (cur && mw(cur+ch) > maxW){
+          lines.push(line.concat([{t:cur, hl:tk.hl}]));
+          line = []; lineW = 0; cur = ch;
+        } else cur += ch;
+      }
+      if (cur){ line.push({t:cur, hl:tk.hl}); lineW += mw(cur); }
+      continue;
+    }
+    if (lineW + w > maxW && line.length){
+      if (PUNCT_HEAD.test(tk.t)){
+        line.push(tk); lineW += w;
+      } else {
+        lines.push(line);
+        line = [{t:tk.t, hl:tk.hl}]; lineW = w;
+      }
+    } else {
+      line.push(tk); lineW += w;
+    }
+  }
+  if (line.length) lines.push(line);
+  return lines.map(function(l){
+    while (l.length && /^[^\S\n]+$/.test(l[l.length-1].t)) l.pop();
+    return l;
+  });
+}
+
+function drawHl(ctx,x,y,w,size,b,style){
+  const pad = size * 0.10;
+  const h = size * 1.02;
+  ctx.save();
+  if (style === 'invert'){
+    ctx.fillStyle = b.hlColor;
+    rr(ctx, x - pad, y - size*0.80, w + pad*2, h, size*0.14); ctx.fill();
+  } else {
+    ctx.globalAlpha = 0.92;
+    ctx.fillStyle = b.hlColor;
+    rr(ctx, x - pad, y - size*0.74, w + pad*2, size*0.92, size*0.10); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* baseline offset inside a line box */
+function baseOff(size, lh){ return ((lh - 1) / 2 + 0.86) * size; }
+
+/* draws wrapped runs from block top, returns block height */
+function drawRuns(ctx, runs, x, top, o){
+  const b = o.brand;
+  const size = o.size, weight = o.weight, tracking = o.tracking || 0, lh = o.lineHeight || 1.6;
+  const lines = wrapRuns(ctx, runs, o.maxW, size, weight, tracking);
+  const off = baseOff(size, lh);
+  let y = top;
+  for (const line of lines){
+    if (!line.length){ y += size*lh*0.62; continue; }
+    const baseline = y + off;
+    let cx = x, i = 0;
+    while (i < line.length){
+      const hl = line[i].hl;
+      let t = '';
+      while (i < line.length && line[i].hl === hl){ t += line[i].t; i++; }
+      const w = measureText(ctx,t,size,weight,tracking);
+      let color = o.color;
+      if (hl){
+        drawHl(ctx,cx,baseline,w,size,b,b.hlStyle);
+        if (b.hlStyle === 'invert') color = b.hlInk;
+      }
+      drawText(ctx,t,cx,baseline,{size:size,weight:weight,tracking:tracking,color:color});
+      cx += w;
+    }
+    y += size*lh;
+  }
+  return {h: y - top, lines: lines.length};
+}
+
+/* plain (no highlight) line block, from block top; returns height */
+function drawTextLines(ctx, lines, x, top, o){
+  const size = o.size, lh = o.lineHeight || 1.2, off = baseOff(size, lh);
+  let y = top;
+  for (const line of lines){
+    if (!line.length){ y += size*lh*0.62; continue; }
+    let t = '';
+    for (const tk of line) t += tk.t;
+    drawText(ctx, t, x, y + off, {size:size, weight:o.weight, tracking:o.tracking||0, color:o.color, align:o.align||'left'});
+    y += size*lh;
+  }
+  return y - top;
+}
+
+/* fit a block of text into maxW/maxLines/maxH by shrinking size */
+function fitBlock(ctx, runs, opts){
+  let size = opts.size;
+  const min = opts.min || size*0.62;
+  let res = null;
+  while (size >= min){
+    const probe = wrapRuns(ctx, runs, opts.maxW, size, opts.weight, opts.tracking || 0);
+    const h = probe.length * size * (opts.lineHeight || 1.6);
+    res = {size:size, lines:probe};
+    if (probe.length <= opts.maxLines && h <= opts.maxH) break;
+    size -= 2;
+  }
+  return res;
+}
+
+/* ---------------------------------------------------------------- images */
+const LOGO = { moa:{}, siseon:{} };
+const PHOTOS = {};
+
+function loadImage(src){
+  return new Promise(function(res){
+    const im = new Image();
+    im.onload = function(){ res(im); };
+    im.onerror = function(){ res(null); };
+    im.src = src;
+  });
+}
+let logosReady = false;
+function loadLogos(){
+  const jobs = [];
+  ['moa','siseon'].forEach(function(k){
+    ['ink','white'].forEach(function(v){
+      jobs.push(loadImage('assets/' + k + '-' + v + '.png').then(function(im){ if (im) LOGO[k][v] = im; }));
+    });
+  });
+  return Promise.all(jobs).then(function(){ logosReady = true; });
+}
+function photoImage(dataUrl){
+  if (!dataUrl) return null;
+  if (PHOTOS[dataUrl]) return PHOTOS[dataUrl];
+  const im = new Image();
+  im.onload = function(){ render(); };
+  im.src = dataUrl;
+  PHOTOS[dataUrl] = im;
+  return im;
+}
+
+/* ---------------------------------------------------------------- state */
+function blankSlide(layout){
+  return {
+    id: uid(), layout: layout || 'body',
+    badge:'ISSUE', badgeCustom:'', category:'TREND',
+    title:'', subtitle:'', headline:'', body:'', footer:'',
+    question:'', aLabel:'여자 입장', aText:'', bLabel:'남자 입장', bText:'',
+    compareLayout:'split', photo:'', photoFit:'center', darkness:0.55
+  };
+}
+
+function sampleDeck(brand){
+  if (brand === 'moa'){
+    return {
+      style:{ logo:true, logoPos:'bottom', logoVariant:'auto', typeScale:100 },
+      cur:0,
+      slides:[
+        { id:uid(), layout:'cover', badge:'ISSUE', badgeCustom:'', category:'',
+          title:'요즘 밤에 몰래\n찾아보는 것들', subtitle:'2026년 12월, 조용히 뜨는 취향 7가지',
+          headline:'', body:'', footer:'', question:'', aLabel:'', aText:'', bLabel:'', bText:'',
+          compareLayout:'split', photo:'', photoFit:'center', darkness:0.5 },
+        { id:uid(), layout:'body', badge:'', badgeCustom:'', category:'TREND',
+          title:'', subtitle:'',
+          headline:'1등은 의외로\n이것이었어요',
+          body:'지난 한 달 검색량이 **세 배 넘게** 뛴 키워드가 있어요. 화려한 신제품이 아니라, **손에 익은 물건**을 다시 찾는 사람들이 늘었거든요.\n\n비슷한 걸 세 번 사는 대신, 하나를 오래 쓰는 쪽으로요. 이번 주말 장바구니를 한 번 비워 보면 이유가 보여요.',
+          footer:'moa 편집부', question:'', aLabel:'', aText:'', bLabel:'', bText:'',
+          compareLayout:'split', photo:'', photoFit:'center', darkness:0.5 },
+        { id:uid(), layout:'compare', badge:'', badgeCustom:'', category:'BALANCE',
+          title:'', subtitle:'', headline:'', body:'', footer:'',
+          question:'밤에 검색하다가\n결제까지 가는 편인가요?',
+          aLabel:'바로 산다', aText:'장바구니를 거치지 않고 결제 버튼부터 누르는 쪽.', 
+          bLabel:'일단 담아둔다', bText:'일주일 뒤에도 생각나면 그때 사는 쪽.',
+          compareLayout:'split', photo:'', photoFit:'center', darkness:0.5 }
+      ]
+    };
+  }
+  return {
+    style:{ logo:true, logoPos:'bottom', logoVariant:'auto', typeScale:100 },
+    cur:0,
+    slides:[
+      { id:uid(), layout:'cover', badge:'LOVE', badgeCustom:'', category:'',
+        title:'연락이 뜸해질 때\n진짜 속마음', subtitle:'답장이 늦어지는 이유는 다 같지 않아요',
+        headline:'', body:'', footer:'', question:'', aLabel:'', aText:'', bLabel:'', bText:'',
+        compareLayout:'split', photo:'', photoFit:'center', darkness:0.55 },
+      { id:uid(), layout:'body', badge:'', badgeCustom:'', category:'심리',
+        title:'', subtitle:'',
+        headline:'‘바빠서’라고\n말하지만',
+        body:'정말 바쁜 사람도 **3초는 남습니다**. 문제는 시간이 아니라 **우선순위**예요.\n\n연락이 줄어드는 순간, 상대가 먼저 정리하는 건 답장이 아니라 마음이에요. 그래서 답장 속도보다 **먼저 미안해하는지**를 보세요.',
+        footer:'siseon 편집부', question:'', aLabel:'', aText:'', bLabel:'', bText:'',
+        compareLayout:'split', photo:'', photoFit:'center', darkness:0.55 },
+      { id:uid(), layout:'compare', badge:'', badgeCustom:'', category:'BALANCE',
+        title:'', subtitle:'', headline:'', body:'', footer:'',
+        question:'연락이 뜸해지면\n당신은 어느 쪽인가요?',
+        aLabel:'여자 입장', aText:'먼저 보내고 싶은데 자존심이 먼저 서요. 기다리다 지치면 결국 정리하는 쪽.',
+        bLabel:'남자 입장', bText:'괜찮다고 생각했어요. 연락이 없어도 마음이 식은 건 아니라고요.',
+        compareLayout:'split', photo:'', photoFit:'center', darkness:0.55 }
+    ]
+  };
+}
+
+const STORE_KEY = 'carousel.studio.v1';
+let state = null;
+
+function loadState(){
+  let s = null;
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) s = JSON.parse(raw);
+  } catch(e){ s = null; }
+  if (!s || !s.decks || !s.decks.moa || !s.decks.siseon) s = { brand:'moa', decks:{ moa:sampleDeck('moa'), siseon:sampleDeck('siseon') } };
+  if (s.brand !== 'moa' && s.brand !== 'siseon') s.brand = 'moa';
+  ['moa','siseon'].forEach(function(k){
+    const d = s.decks[k];
+    if (!d.style) d.style = { logo:true, logoPos:'bottom', logoVariant:'auto', typeScale:100 };
+    if (!d.slides || !d.slides.length) d.slides = sampleDeck(k).slides;
+    d.slides.forEach(function(sl, i){
+      const base = blankSlide(sl.layout || 'body');
+      for (const key in base) if (!(key in sl)) sl[key] = base[key];
+      if (typeof sl.id !== 'string') sl.id = uid();
+    });
+    if (typeof d.cur !== 'number' || d.cur >= d.slides.length) d.cur = 0;
+  });
+  return s;
+}
+
+let saveTimer = null;
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(function(){
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+    catch(e){ toast('사진이 커서 자동 저장이 안 됐어요. 내보내기로 보관해 주세요.'); }
+  }, 450);
+}
+
+const deck = () => state.decks[state.brand];
+const slide = () => deck().slides[deck().cur];
+const brandOf = () => BRANDS[state.brand];
+
+/* ---------------------------------------------------------------- renderers */
+function k(){ return (deck().style.typeScale || 100) / 100; }
+const S = n => Math.round(n * k());
+
+function pageLabel(idx, total){ return pad2(idx+1) + ' / ' + pad2(total); }
+
+function coverPhoto(ctx, im, fit){
+  const ir = im.width / im.height, tr = W / H;
+  let sx, sy, sw, sh;
+  if (ir > tr){ sh = im.height; sw = sh * tr; sx = (im.width - sw)/2; sy = 0; }
+  else { sw = im.width; sh = sw / tr; sx = 0;
+    sy = fit === 'top' ? 0 : (fit === 'bottom' ? im.height - sh : (im.height - sh)/2); }
+  ctx.drawImage(im, sx, sy, sw, sh, 0, 0, W, H);
+}
+
+function resolveLogoVariant(b, variant, dark){
+  if (variant === 'white') return {v:'white', chip:false};
+  if (variant === 'ink') return {v:'ink', chip:false};
+  if (variant === 'badge') return {v:'ink', chip:true};
+  return dark ? {v:'white', chip:false} : {v:'ink', chip:false};
+}
+
+/* anchor: 'left' | 'right'; baseY = bottom of logo */
+function drawLogo(ctx, b, anchor, baseY, h, dark){
+  if (!deck().style.logo) return;
+  const r = resolveLogoVariant(b, deck().style.logoVariant, dark);
+  const im = LOGO[b.id] && LOGO[b.id][r.v];
+  if (!im) return;
+  const w = h * im.width / im.height;
+  const x = anchor === 'right' ? W - M - w : M;
+  const y = baseY - h;
+  if (r.chip){
+    const px = h*0.46, py = h*0.40;
+    ctx.fillStyle = '#FFFFFF';
+    rr(ctx, x - px, y - py, w + px*2, h + py*2, h*0.30); ctx.fill();
+  }
+  ctx.drawImage(im, x, y, w, h);
+  return w;
+}
+
+function drawChip(ctx, text, x, cy, o){
+  o = o || {};
+  const size = o.size || 22, weight = o.weight || 800, tracking = o.tracking || 0.12;
+  const padX = o.padX || 18, padY = o.padY || (size*0.46);
+  const w = measureText(ctx,text,size,weight,tracking);
+  const h = size + padY*2;
+  const bx = o.align === 'left' ? x : (o.align === 'center' ? x - (w + padX*2)/2 : x - w - padX*2);
+  ctx.fillStyle = o.bg;
+  rr(ctx, bx, cy - h/2, w + padX*2, h, o.radius == null ? 5 : o.radius);
+  ctx.fill();
+  drawText(ctx, text, bx + padX, cy + size*0.355, {size:size, weight:weight, tracking:tracking, color:o.ink});
+  return w + padX*2;
+}
+
+function hairline(ctx, y, color, x0, x1){
+  ctx.save();
+  ctx.strokeStyle = color; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(x0 == null ? M : x0, y); ctx.lineTo(x1 == null ? W-M : x1, y); ctx.stroke();
+  ctx.restore();
+}
+
+/* --- top row shared by body / compare --- */
+function topLogoOn(){ return !!deck().style.logo && deck().style.logoPos === 'top'; }
+
+function drawTopRow(ctx, b, sl, idx, total){
+  drawText(ctx, pageLabel(idx, total), M, 164, {size:S(24), weight:800, tracking:0.10, color:b.sub});
+  if (sl.category && sl.category.trim() && !topLogoOn()){
+    drawChip(ctx, sl.category.trim().toUpperCase(), W - M, 152, {bg:b.chipBg, ink:b.chipInk, size:S(21), align:'right'});
+  }
+  hairline(ctx, 200, b.line);
+}
+
+/* --- footer row: logo + footer text / category --- */
+function drawFootRow(ctx, b, sl){
+  const hasFooter = !!(sl.footer && sl.footer.trim());
+  const hasCat = !!(sl.category && sl.category.trim());
+  hairline(ctx, 1214, b.line);
+  if (topLogoOn()){
+    if (hasCat) drawChip(ctx, sl.category.trim().toUpperCase(), W - M, 1256, {bg:b.chipBg, ink:b.chipInk, size:S(21), align:'right', padY:S(21)*0.44});
+    if (hasFooter) drawText(ctx, sl.footer.trim(), M, 1264, {size:S(21), weight:600, tracking:0.01, color:b.sub});
+  } else if (hasFooter){
+    drawText(ctx, sl.footer.trim(), W - M, 1264, {size:S(21), weight:600, tracking:0.01, color:b.sub, align:'right'});
+  }
+}
+
+/* ---------------- cover ---------------- */
+function drawCover(ctx, b, sl, idx, total){
+  const im = photoImage(sl.photo);
+  if (im && (im.complete && im.naturalWidth || im.width)) coverPhoto(ctx, im, sl.photoFit);
+  else {
+    ctx.fillStyle = b.coverBase; ctx.fillRect(0,0,W,H);
+    const g = ctx.createRadialGradient(W*0.78, H*0.16, 40, W*0.78, H*0.16, W*0.95);
+    g.addColorStop(0, b.coverGlow); g.addColorStop(0.45, b.coverGlow2); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+    ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 1;
+    ctx.strokeRect(34,34,W-68,H-68); ctx.restore();
+  }
+  // darkness
+  const d = clamp(sl.darkness == null ? 0.55 : sl.darkness, 0, 1);
+  const bottom = 0.42 + 0.58*d;
+  const mid = 0.10 + 0.55*d;
+  const g = ctx.createLinearGradient(0, H*0.26, 0, H);
+  g.addColorStop(0, 'rgba(8,8,7,0)');
+  g.addColorStop(0.42, 'rgba(8,8,7,' + (mid*0.55).toFixed(3) + ')');
+  g.addColorStop(0.72, 'rgba(8,8,7,' + (mid).toFixed(3) + ')');
+  g.addColorStop(1, 'rgba(6,6,5,' + bottom.toFixed(3) + ')');
+  ctx.fillStyle = g; ctx.fillRect(0,H*0.26,W,H - H*0.26);
+  const gt = ctx.createLinearGradient(0,0,0,260);
+  gt.addColorStop(0,'rgba(8,8,7,' + (0.34*d + 0.10).toFixed(3) + ')');
+  gt.addColorStop(1,'rgba(8,8,7,0)');
+  ctx.fillStyle = gt; ctx.fillRect(0,0,W,260);
+
+  const logoTop = deck().style.logoPos === 'top';
+  const logoH = S(40);
+  const bottomY = H - M;
+
+  // badge
+  const badgeText = (sl.badge === '__custom' ? (sl.badgeCustom || 'ISSUE') : (sl.badge || 'ISSUE')).toUpperCase();
+  drawChip(ctx, badgeText, M, M + 30, {bg:b.badgeBg, ink:b.badgeInk, size:S(22), tracking:0.16, align:'left', padY:S(22)*0.52, padX:22, radius:4});
+
+  // text stack anchored to the bottom
+  let cursor = bottomY - (deck().style.logo && !logoTop ? logoH + 30 : 0);
+
+  const subSize = S(34);
+  const subLines = (sl.subtitle && sl.subtitle.trim()) ? wrapRuns(ctx, [{t:sl.subtitle, hl:false}], W-2*M, subSize, 500, 0) : [];
+  let subH = 0;
+  subLines.forEach(function(l){ subH += l.length ? subSize*1.42 : subSize*1.42*0.62; });
+  const subTop = cursor - subH;
+
+  const titleFit = fitBlock(ctx, parseRuns(sl.title || ''), {
+    size:S(104), min:S(54), maxW:W-2*M, maxLines:3, maxH:H*0.46, weight:900, tracking:-0.045, lineHeight:1.13
+  });
+  const titleLH = titleFit.size * 1.13;
+  let titleH = 0;
+  titleFit.lines.forEach(function(l){ titleH += l.length ? titleLH : titleLH*0.62; });
+  const titleTop = subTop - (subH ? 30 : 0) - titleH;
+
+  drawTextLines(ctx, titleFit.lines, M, titleTop, {size:titleFit.size, weight:900, tracking:-0.045, color:'#FFFFFF', lineHeight:1.13});
+  if (subLines.length) drawTextLines(ctx, subLines, M, subTop, {size:subSize, weight:500, tracking:-0.01, color:'rgba(255,255,255,0.82)', lineHeight:1.42});
+
+  // logo
+  if (deck().style.logo){
+    if (logoTop) drawLogo(ctx, b, 'right', M + logoH + 26, logoH, true);
+    else drawLogo(ctx, b, 'left', bottomY, logoH, true);
+  }
+}
+
+/* ---------------- body ---------------- */
+function drawBody(ctx, b, sl, idx, total){
+  ctx.fillStyle = b.paper; ctx.fillRect(0,0,W,H);
+  drawTopRow(ctx, b, sl, idx, total);
+
+  const contentW = W - 2*M;
+  const headFit = fitBlock(ctx, [{t:sl.headline || '', hl:false}], {
+    size:S(74), min:S(44), maxW:contentW, maxLines:3, maxH:400, weight:900, tracking:-0.04, lineHeight:1.24
+  });
+  const headH = drawTextLines(ctx, headFit.lines, M, 268, {size:headFit.size, weight:900, tracking:-0.04, color:b.ink, lineHeight:1.24});
+
+  const bodyTop = 268 + headH + 46;
+  const availH = 1136 - bodyTop;
+  const bodyFit = fitBlock(ctx, parseRuns(sl.body || ''), {
+    size:S(37), min:S(25), maxW:contentW, maxLines:22, maxH:availH, weight:400, tracking:-0.012, lineHeight:1.78
+  });
+  drawRuns(ctx, parseRuns(sl.body || ''), M, bodyTop, {
+    size:bodyFit.size, weight:400, tracking:-0.012, lineHeight:1.78, maxW:contentW, color:b.bodyInk, brand:b
+  });
+
+  drawFootRow(ctx, b, sl);
+  if (deck().style.logo && !topLogoOn()) drawLogo(ctx, b, 'left', H - M, S(34), false);
+  if (topLogoOn()) drawLogo(ctx, b, 'right', M + 30 + S(28), S(28), false);
+}
+
+/* ---------------- compare ---------------- */
+function drawCompare(ctx, b, sl, idx, total){
+  ctx.fillStyle = b.paper; ctx.fillRect(0,0,W,H);
+  drawTopRow(ctx, b, sl, idx, total);
+
+  const contentW = W - 2*M;
+  const qFit = fitBlock(ctx, [{t:sl.question || '', hl:false}], {
+    size:S(64), min:S(38), maxW:contentW, maxLines:2, maxH:230, weight:900, tracking:-0.04, lineHeight:1.26
+  });
+  const qH = drawTextLines(ctx, qFit.lines, M, 268, {size:qFit.size, weight:900, tracking:-0.04, color:b.ink, lineHeight:1.26});
+
+  const boxTop = 268 + qH + 54;
+  const boxBottom = 1150;
+  const gap = 26;
+  const split = sl.compareLayout !== 'stack';
+  const boxW = split ? (contentW - gap)/2 : contentW;
+  const boxH = split ? (boxBottom - boxTop) : (boxBottom - boxTop - gap)/2;
+
+  function box(x, y, w, h, filled, label, text){
+    ctx.save();
+    if (filled){ ctx.fillStyle = b.accent; rr(ctx,x,y,w,h,26); ctx.fill(); }
+    else {
+      ctx.fillStyle = b.paper; rr(ctx,x,y,w,h,26); ctx.fill();
+      ctx.strokeStyle = b.ink; ctx.lineWidth = 2; rr(ctx,x,y+1,w,h-2,26); ctx.stroke();
+    }
+    ctx.restore();
+    const ip = split ? 30 : 34;
+    const inkColor = filled ? b.accentInk : b.ink;
+    const innerW = w - ip*2;
+    const tfit = fitBlock(ctx, [{t:text||'', hl:false}], {
+      size:S(31), min:S(20), maxW:innerW, maxLines:14, maxH:h-ip*2-S(76), weight:500, tracking:-0.01, lineHeight:1.62
+    });
+    const tlines = wrapRuns(ctx, [{t:text||'', hl:false}], innerW, tfit.size, 500, -0.01);
+    const textH = tlines.length * tfit.size * 1.62;
+    const startY = y + Math.max(ip*0.85, (h - (S(56) + textH)) / 2);
+    drawText(ctx, (label||'').toUpperCase(), x+ip, startY + S(25)*0.86, {
+      size:S(25), weight:800, tracking:0.06, color: filled ? b.accentInk : b.sub
+    });
+    drawRuns(ctx, [{t:text||'', hl:false}], x+ip, startY + S(56), {
+      size:tfit.size, weight:500, tracking:-0.01, lineHeight:1.62, maxW:innerW, color:inkColor, brand:b
+    });
+  }
+
+  if (split){
+    box(M, boxTop, boxW, boxH, true, sl.aLabel, sl.aText);
+    box(M+boxW+gap, boxTop, boxW, boxH, false, sl.bLabel, sl.bText);
+  } else {
+    box(M, boxTop, boxW, boxH, true, sl.aLabel, sl.aText);
+    box(M, boxTop+boxH+gap, boxW, boxH, false, sl.bLabel, sl.bText);
+  }
+
+  drawFootRow(ctx, b, sl);
+  if (deck().style.logo && !topLogoOn()) drawLogo(ctx, b, 'left', H - M, S(34), false);
+  if (topLogoOn()) drawLogo(ctx, b, 'right', M + 30 + S(28), S(28), false);
+}
+
+function drawSlide(ctx, sl, idx, total){
+  const b = brandOf();
+  ctx.save();
+  ctx.textAlign = 'left';
+  if (sl.layout === 'cover') drawCover(ctx, b, sl, idx, total);
+  else if (sl.layout === 'compare') drawCompare(ctx, b, sl, idx, total);
+  else drawBody(ctx, b, sl, idx, total);
+  ctx.restore();
+}
+
+/* ---------------------------------------------------------------- preview + strip */
+let renderQueued = false;
+function render(){
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(function(){
+    renderQueued = false;
+    const cv = $('#preview');
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,W,H);
+    const d = deck();
+    drawSlide(ctx, d.slides[d.cur], d.cur, d.slides.length);
+    $('#hintname').textContent = ({cover:'표지', body:'본문', compare:'비교'})[d.slides[d.cur].layout] || '카드';
+    $('#hintidx').textContent = (d.cur+1) + ' / ' + d.slides.length;
+  });
+}
+
+function renderStrip(){
+  const d = deck();
+  const strip = $('#strip');
+  strip.innerHTML = '';
+  d.slides.forEach(function(sl, i){
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'thumb' + (i === d.cur ? ' on' : '');
+    btn.setAttribute('aria-label', (i+1) + '번 카드');
+    const cv = document.createElement('canvas');
+    cv.width = 216; cv.height = 270;
+    btn.appendChild(cv);
+    const n = document.createElement('span');
+    n.className = 'n'; n.textContent = String(i+1);
+    btn.appendChild(n);
+    btn.addEventListener('click', function(){ d.cur = i; render(); renderStrip(); syncForm(); });
+    strip.appendChild(btn);
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(216/W,0,0,270/H,0,0);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0,0,W,H);
+    try { drawSlide(ctx, sl, i, d.slides.length); } catch(e){}
+  });
+  const add = document.createElement('button');
+  add.type = 'button'; add.className = 'add'; add.textContent = '+';
+  add.setAttribute('aria-label','카드 추가');
+  add.addEventListener('click', function(){ addSlide(); });
+  strip.appendChild(add);
+}
+
+/* ---------------------------------------------------------------- form */
+function setHidden(el, hide){ if (hide) el.classList.add('hidden'); else el.classList.remove('hidden'); }
+
+function syncForm(){
+  const sl = slide(), st = deck().style;
+  $$('[data-for]').forEach(function(el){
+    const list = el.getAttribute('data-for').split(/\s+/);
+    setHidden(el, list.indexOf('all') < 0 && list.indexOf(sl.layout) < 0);
+  });
+  $('#f-layout').value = sl.layout;
+  $('#f-badge').value = (['ISSUE','PICK','NEW','LOVE','BALANCE'].indexOf(sl.badge) >= 0) ? sl.badge : '__custom';
+  $('#f-badgeCustom').value = sl.badgeCustom || '';
+  setHidden($('#f-badgeCustom'), $('#f-badge').value !== '__custom');
+  $('#f-category').value = sl.category || '';
+  $('#f-title').value = sl.title || '';
+  $('#f-subtitle').value = sl.subtitle || '';
+  $('#f-headline').value = sl.headline || '';
+  $('#f-body').value = sl.body || '';
+  $('#f-question').value = sl.question || '';
+  $('#f-aLabel').value = sl.aLabel || '';
+  $('#f-aText').value = sl.aText || '';
+  $('#f-bLabel').value = sl.bLabel || '';
+  $('#f-bText').value = sl.bText || '';
+  $('#f-footer').value = sl.footer || '';
+  $('#f-darkness').value = Math.round((sl.darkness == null ? 0.55 : sl.darkness) * 100);
+  $('#darkval').textContent = Math.round((sl.darkness == null ? 0.55 : sl.darkness) * 100) + '%';
+  $$('#f-compareLayout button').forEach(function(bt){ bt.classList.toggle('on', bt.getAttribute('data-v') === sl.compareLayout); });
+  $$('#f-photoFit button').forEach(function(bt){ bt.classList.toggle('on', bt.getAttribute('data-v') === sl.photoFit); });
+  $('#pvphoto').src = sl.photo || '';
+  setHidden($('#pvphoto'), !sl.photo);
+  $('#sw-logo').classList.toggle('on', !!st.logo);
+  $$('#g-logoPos button').forEach(function(bt){ bt.classList.toggle('on', bt.getAttribute('data-v') === st.logoPos); });
+  $('#g-logoVariant').value = st.logoVariant;
+  $('#g-typeScale').value = st.typeScale;
+  $('#scaleval').textContent = st.typeScale + '%';
+  $('#btnDel').disabled = deck().slides.length <= 1;
+  $('#btnLeft').disabled = deck().cur === 0;
+  $('#btnRight').disabled = deck().cur === deck().slides.length - 1;
+}
+
+function bind(){
+  $('#f-layout').addEventListener('change', function(){ slide().layout = this.value; render(); renderStrip(); syncForm(); save(); });
+  $('#f-badge').addEventListener('change', function(){
+    const v = this.value;
+    if (v === '__custom'){ slide().badge = '__custom'; }
+    else slide().badge = v;
+    syncForm(); render(); save();
+  });
+  const simple = [['#f-badgeCustom','badgeCustom'],['#f-category','category'],['#f-title','title'],['#f-subtitle','subtitle'],
+                  ['#f-headline','headline'],['#f-body','body'],['#f-question','question'],['#f-aLabel','aLabel'],
+                  ['#f-aText','aText'],['#f-bLabel','bLabel'],['#f-bText','bText'],['#f-footer','footer']];
+  simple.forEach(function(pair){
+    const el = $(pair[0]);
+    if (!el) return;
+    el.addEventListener('input', function(){ slide()[pair[1]] = el.value; render(); renderStripSoon(); save(); });
+  });
+  $('#f-darkness').addEventListener('input', function(){
+    slide().darkness = (+this.value)/100; $('#darkval').textContent = this.value + '%'; render(); save();
+  });
+  $('#f-photo').addEventListener('change', handlePhoto);
+  $('#btnPhotoDel').addEventListener('click', function(){ slide().photo = ''; syncForm(); render(); renderStrip(); save(); });
+  $$('#f-photoFit button').forEach(function(bt){
+    bt.addEventListener('click', function(){ slide().photoFit = bt.getAttribute('data-v'); syncForm(); render(); save(); });
+  });
+  $$('#f-compareLayout button').forEach(function(bt){
+    bt.addEventListener('click', function(){ slide().compareLayout = bt.getAttribute('data-v'); syncForm(); render(); renderStripSoon(); save(); });
+  });
+  $('#sw-logo').addEventListener('click', function(){ deck().style.logo = !deck().style.logo; syncForm(); render(); renderStripSoon(); save(); });
+  $$('#g-logoPos button').forEach(function(bt){
+    bt.addEventListener('click', function(){ deck().style.logoPos = bt.getAttribute('data-v'); syncForm(); render(); renderStripSoon(); save(); });
+  });
+  $('#g-logoVariant').addEventListener('change', function(){ deck().style.logoVariant = this.value; render(); renderStripSoon(); save(); });
+  $('#g-typeScale').addEventListener('input', function(){ deck().style.typeScale = +this.value; $('#scaleval').textContent = this.value + '%'; render(); renderStripSoon(); save(); });
+
+  $('#btnDup').addEventListener('click', function(){
+    const d = deck(); const copy = JSON.parse(JSON.stringify(d.slides[d.cur])); copy.id = uid();
+    d.slides.splice(d.cur+1,0,copy); d.cur = d.cur+1; afterSlideChange();
+  });
+  $('#btnDel').addEventListener('click', function(){
+    const d = deck(); if (d.slides.length <= 1) return;
+    if (!confirm('이 카드를 삭제할까요?')) return;
+    d.slides.splice(d.cur,1); d.cur = Math.max(0, d.cur-1); afterSlideChange();
+  });
+  $('#btnLeft').addEventListener('click', function(){ const d = deck(); if (d.cur>0){ d.cur--; afterSlideChange(); } });
+  $('#btnRight').addEventListener('click', function(){ const d = deck(); if (d.cur<d.slides.length-1){ d.cur++; afterSlideChange(); } });
+
+  $$('#brandseg button').forEach(function(bt){
+    bt.addEventListener('click', function(){ setBrand(bt.getAttribute('data-brand')); });
+  });
+
+  $('#frame').addEventListener('click', function(){ $('#stagecol').classList.toggle('zoom'); });
+
+  $('#btnPng').addEventListener('click', exportCurrent);
+  $('#btnAll').addEventListener('click', exportAllSequential);
+  $('#btnZip').addEventListener('click', exportZip);
+  $('#btnReset').addEventListener('click', function(){
+    if (!confirm('이 브랜드의 작업을 예시 3장으로 되돌릴까요?')) return;
+    state.decks[state.brand] = sampleDeck(state.brand);
+    render(); renderStrip(); syncForm(); save(); toast('예시로 되돌렸어요');
+  });
+
+  document.addEventListener('keydown', function(e){
+    if (/input|textarea|select/i.test((e.target && e.target.tagName) || '')) return;
+    const d = deck();
+    if (e.key === 'ArrowLeft' && d.cur > 0){ d.cur--; afterSlideChange(); }
+    if (e.key === 'ArrowRight' && d.cur < d.slides.length-1){ d.cur++; afterSlideChange(); }
+  });
+}
+
+let stripTimer = null;
+function renderStripSoon(){
+  clearTimeout(stripTimer);
+  stripTimer = setTimeout(renderStrip, 260);
+}
+function afterSlideChange(){ render(); renderStrip(); syncForm(); save(); }
+
+function addSlide(){
+  const d = deck();
+  d.slides.push(blankSlide('body'));
+  d.cur = d.slides.length - 1;
+  afterSlideChange();
+  toast('본문 카드를 추가했어요');
+}
+
+function handlePhoto(e){
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  if (!/^image\//.test(f.type)){ toast('이미지 파일만 넣을 수 있어요'); return; }
+  const reader = new FileReader();
+  reader.onload = function(){
+    const im = new Image();
+    im.onload = function(){
+      const maxSide = 1600;
+      let w = im.width, h = im.height;
+      const r = Math.min(1, maxSide/Math.max(w,h));
+      w = Math.round(w*r); h = Math.round(h*r);
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      cv.getContext('2d').drawImage(im,0,0,w,h);
+      let data;
+      try { data = cv.toDataURL('image/jpeg', 0.86); } catch(err){ toast('사진을 읽지 못했어요'); return; }
+      slide().photo = data;
+      delete PHOTOS[data];
+      syncForm(); render(); renderStripSoon(); save();
+      toast('사진을 넣었어요');
+    };
+    im.onerror = function(){ toast('사진을 읽지 못했어요'); };
+    im.src = reader.result;
+  };
+  reader.readAsDataURL(f);
+  e.target.value = '';
+}
+
+function setBrand(id){
+  state.brand = id;
+  document.documentElement.setAttribute('data-brand', id);
+  document.querySelector('meta[name=theme-color]').setAttribute('content', id === 'moa' ? '#F3F3EF' : '#0C0C0B');
+  $$('#brandseg button').forEach(function(bt){ bt.classList.toggle('on', bt.getAttribute('data-brand') === id); });
+  render(); renderStrip(); syncForm(); save();
+}
+
+/* ---------------------------------------------------------------- toast */
+let toastTimer = null;
+function toast(msg, ms){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove('show'); }, ms || 1900);
+}
+
+/* ---------------------------------------------------------------- export */
+function slideCanvas(sl, idx, total){
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,W,H);
+  drawSlide(ctx, sl, idx, total);
+  return cv;
+}
+function toBlob(cv){
+  return new Promise(function(res){
+    if (cv.toBlob) cv.toBlob(function(b){ res(b); }, 'image/png');
+    else {
+      const d = cv.toDataURL('image/png');
+      const bin = atob(d.split(',')[1]);
+      const arr = new Uint8Array(bin.length);
+      for (let i=0;i<bin.length;i++) arr[i] = bin.charCodeAt(i);
+      res(new Blob([arr], {type:'image/png'}));
+    }
+  });
+}
+function download(blob, name){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 4000);
+}
+function baseName(){
+  const d = new Date();
+  return state.brand + '-' + d.getFullYear() + pad2(d.getMonth()+1) + pad2(d.getDate());
+}
+async function exportCurrent(){
+  try {
+    const d = deck();
+    const cv = slideCanvas(d.slides[d.cur], d.cur, d.slides.length);
+    const blob = await toBlob(cv);
+    download(blob, baseName() + '-' + pad2(d.cur+1) + '.png');
+    toast('PNG로 저장했어요');
+  } catch(e){ toast('저장하지 못했어요: ' + e.message); }
+}
+async function exportAllSequential(){
+  const d = deck();
+  const n = d.slides.length;
+  for (let i=0;i<n;i++){
+    toast('저장 중 ' + (i+1) + ' / ' + n, 900);
+    const cv = slideCanvas(d.slides[i], i, n);
+    const blob = await toBlob(cv);
+    download(blob, baseName() + '-' + pad2(i+1) + '.png');
+    await sleep(800);
+  }
+  toast('전체 ' + n + '장을 저장했어요');
+}
+async function exportZip(){
+  try {
+    toast('ZIP 만드는 중…', 900);
+    const d = deck();
+    const files = [];
+    for (let i=0;i<d.slides.length;i++){
+      const cv = slideCanvas(d.slides[i], i, d.slides.length);
+      const blob = await toBlob(cv);
+      const buf = new Uint8Array(await blob.arrayBuffer());
+      files.push({name: baseName() + '-' + pad2(i+1) + '.png', data: buf});
+    }
+    const zip = zipStore(files);
+    download(new Blob([zip], {type:'application/zip'}), baseName() + '.zip');
+    toast('ZIP으로 저장했어요');
+  } catch(e){ toast('ZIP을 만들지 못했어요: ' + e.message); }
+}
+
+/* store-only zip */
+let CRC_TABLE = null;
+function crc32(u8){
+  if (!CRC_TABLE){
+    CRC_TABLE = new Uint32Array(256);
+    for (let n=0;n<256;n++){
+      let c = n;
+      for (let k=0;k<8;k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      CRC_TABLE[n] = c >>> 0;
+    }
+  }
+  let crc = 0xFFFFFFFF;
+  for (let i=0;i<u8.length;i++) crc = (crc >>> 8) ^ CRC_TABLE[(crc ^ u8[i]) & 0xFF];
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function zipStore(files){
+  const enc = new TextEncoder();
+  const parts = [], central = [];
+  const dt = new Date();
+  const dosTime = ((dt.getHours() << 11) | (dt.getMinutes() << 5) | (dt.getSeconds() >> 1)) & 0xFFFF;
+  const dosDate = (((dt.getFullYear()-1980) << 9) | ((dt.getMonth()+1) << 5) | dt.getDate()) & 0xFFFF;
+  let offset = 0, total = 0;
+  files.forEach(function(f){
+    const name = enc.encode(f.name);
+    const crc = crc32(f.data);
+    const size = f.data.length;
+    const lh = new Uint8Array(30 + name.length);
+    const dv = new DataView(lh.buffer);
+    dv.setUint32(0, 0x04034b50, true);
+    dv.setUint16(4, 20, true); dv.setUint16(6, 0, true); dv.setUint16(8, 0, true);
+    dv.setUint16(10, dosTime, true); dv.setUint16(12, dosDate, true);
+    dv.setUint32(14, crc, true); dv.setUint32(18, size, true); dv.setUint32(22, size, true);
+    dv.setUint16(26, name.length, true); dv.setUint16(28, 0, true);
+    lh.set(name, 30);
+    parts.push(lh, f.data);
+
+    const cd = new Uint8Array(46 + name.length);
+    const cv = new DataView(cd.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0, true); cv.setUint16(10, 0, true);
+    cv.setUint16(12, dosTime, true); cv.setUint16(14, dosDate, true);
+    cv.setUint32(16, crc, true); cv.setUint32(20, size, true); cv.setUint32(24, size, true);
+    cv.setUint16(28, name.length, true); cv.setUint16(30, 0, true); cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true); cv.setUint16(36, 0, true); cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    cd.set(name, 46);
+    central.push(cd);
+    offset += lh.length + size;
+    total++;
+  });
+  let cdSize = 0;
+  central.forEach(function(c){ cdSize += c.length; });
+  const end = new Uint8Array(22);
+  const ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true); ev.setUint16(6, 0, true);
+  ev.setUint16(8, total, true); ev.setUint16(10, total, true);
+  ev.setUint32(12, cdSize, true); ev.setUint32(16, offset, true);
+  ev.setUint16(20, 0, true);
+  const all = parts.concat(central, [end]);
+  let len = 0; all.forEach(function(p){ len += p.length; });
+  const out = new Uint8Array(len);
+  let p = 0;
+  all.forEach(function(a){ out.set(a, p); p += a.length; });
+  return out;
+}
+
+/* ---------------------------------------------------------------- init */
+function boot(){
+  state = loadState();
+  document.documentElement.setAttribute('data-brand', state.brand);
+  document.querySelector('meta[name=theme-color]').setAttribute('content', state.brand === 'moa' ? '#F3F3EF' : '#0C0C0B');
+  $$('#brandseg button').forEach(function(bt){ bt.classList.toggle('on', bt.getAttribute('data-brand') === state.brand); });
+  bind();
+  syncForm();
+  render();
+  renderStrip();
+  loadLogos().then(function(){ render(); renderStrip(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ render(); renderStrip(); });
+  // preload current photos
+  Object.keys(state.decks).forEach(function(b){
+    state.decks[b].slides.forEach(function(s){ if (s.photo) photoImage(s.photo); });
+  });
+}
+
+window.CAROUSEL = {
+  get state(){ return state; },
+  render: function(){ render(); renderStrip(); },
+  setBrand: setBrand,
+  slideCanvas: function(i){ const d = deck(); return slideCanvas(d.slides[i == null ? d.cur : i], i == null ? d.cur : i, d.slides.length); },
+  stats: function(i){
+    const cv = window.CAROUSEL.slideCanvas(i);
+    const ctx = cv.getContext('2d');
+    const data = ctx.getImageData(0,0,cv.width,cv.height).data;
+    let r=0,g=0,b=0,n=0, dark=0, colored=0;
+    for (let p=0;p<data.length;p+=4*997){
+      r+=data[p]; g+=data[p+1]; b+=data[p+2]; n++;
+      const l = 0.2126*data[p]+0.7152*data[p+1]+0.0722*data[p+2];
+      if (l < 60) dark++;
+      if (Math.max(data[p],data[p+1],data[p+2]) - Math.min(data[p],data[p+1],data[p+2]) > 40) colored++;
+    }
+    return {w:cv.width, h:cv.height, mean:[Math.round(r/n),Math.round(g/n),Math.round(b/n)],
+            darkRatio:+(dark/n).toFixed(3), colorRatio:+(colored/n).toFixed(3)};
+  },
+  exportZip: exportZip,
+  exportCurrent: exportCurrent
+};
+
+boot();
+})();
+</script>
+</body>
+</html>
