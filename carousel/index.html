@@ -62,6 +62,13 @@
   .frame canvas{display:block; width:100%; height:100%}
   .hint{display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:11.5px; color:var(--sub); font-weight:600; padding:0 2px}
   .hint b{color:var(--ink); font-weight:800}
+  .hintleft{display:inline-flex; align-items:center; gap:7px}
+  .chev{
+    width:24px; height:24px; border-radius:6px; border:1px solid var(--line); background:var(--panel);
+    color:var(--ink); font-size:13px; font-weight:800; line-height:1; cursor:pointer; padding:0;
+    display:inline-flex; align-items:center; justify-content:center;
+  }
+  .chev:disabled{opacity:.35}
   .strip{display:flex; gap:9px; overflow-x:auto; padding:4px 2px 6px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
   .strip::-webkit-scrollbar{display:none}
   .thumb{
@@ -144,8 +151,11 @@
     .brandmark b{font-size:13px}
     .brandmark span{display:none}
     .stagecol{position:sticky; top:53px; z-index:20; background:var(--bg); padding:6px 0 4px; gap:9px}
-    .frame{max-width:min(100%,calc(46vh * .8)); max-height:46vh}
+    .frame{max-width:min(100%,calc(36vh * .8)); max-height:36vh}
     .hint{font-size:11px}
+    .thumb{width:56px}
+    .add{width:56px; height:70px}
+    .rowbtns .btn{padding:8px 4px; font-size:11.5px}
     .card>summary{padding:13px 14px}
     .card .cbody{padding:0 14px 14px}
     input[type=text],textarea,select{font-size:16px}
@@ -167,15 +177,15 @@
       <div class="frame" id="frame"><canvas id="preview" width="1080" height="1350"></canvas></div>
     </div>
     <div class="hint">
-      <span><b id="hintname">표지</b> · <span id="hintidx">1 / 3</span></span>
+      <span class="hintleft"><b id="hintname">표지</b><button class="chev" id="prevSlide" type="button" aria-label="이전 카드">‹</button><span id="hintidx">1 / 3</span><button class="chev" id="nextSlide" type="button" aria-label="다음 카드">›</button></span>
       <span>탭하면 크게 보기</span>
     </div>
     <div class="strip" id="strip"></div>
     <div class="rowbtns">
-      <button class="btn sm" id="btnDup">복제</button>
-      <button class="btn sm" id="btnLeft">◀ 앞으로</button>
-      <button class="btn sm" id="btnRight">뒤로 ▶</button>
-      <button class="btn sm" id="btnDel">삭제</button>
+      <button class="btn sm" id="btnDup" type="button">복제</button>
+      <button class="btn sm" id="btnMoveLeft" type="button" title="앞 카드와 자리 바꾸기">◀ 순서</button>
+      <button class="btn sm" id="btnMoveRight" type="button" title="뒤 카드와 자리 바꾸기">순서 ▶</button>
+      <button class="btn sm" id="btnDel" type="button">삭제</button>
     </div>
   </section>
 
@@ -1034,8 +1044,10 @@ function syncForm(){
   $('#g-typeScale').value = st.typeScale;
   $('#scaleval').textContent = st.typeScale + '%';
   $('#btnDel').disabled = deck().slides.length <= 1;
-  $('#btnLeft').disabled = deck().cur === 0;
-  $('#btnRight').disabled = deck().cur === deck().slides.length - 1;
+  $('#prevSlide').disabled = deck().cur === 0;
+  $('#nextSlide').disabled = deck().cur === deck().slides.length - 1;
+  $('#btnMoveLeft').disabled = deck().cur === 0;
+  $('#btnMoveRight').disabled = deck().cur === deck().slides.length - 1;
 }
 
 function bind(){
@@ -1081,8 +1093,10 @@ function bind(){
     if (!confirm('이 카드를 삭제할까요?')) return;
     d.slides.splice(d.cur,1); d.cur = Math.max(0, d.cur-1); afterSlideChange();
   });
-  $('#btnLeft').addEventListener('click', function(){ const d = deck(); if (d.cur>0){ d.cur--; afterSlideChange(); } });
-  $('#btnRight').addEventListener('click', function(){ const d = deck(); if (d.cur<d.slides.length-1){ d.cur++; afterSlideChange(); } });
+  $('#btnMoveLeft').addEventListener('click', function(){ moveSlide(-1); });
+  $('#btnMoveRight').addEventListener('click', function(){ moveSlide(1); });
+  $('#prevSlide').addEventListener('click', function(){ const d = deck(); if (d.cur>0){ d.cur--; afterSlideChange(); } });
+  $('#nextSlide').addEventListener('click', function(){ const d = deck(); if (d.cur<d.slides.length-1){ d.cur++; afterSlideChange(); } });
 
   $$('#brandseg button').forEach(function(bt){
     bt.addEventListener('click', function(){ setBrand(bt.getAttribute('data-brand')); });
@@ -1113,6 +1127,16 @@ function renderStripSoon(){
   stripTimer = setTimeout(renderStrip, 260);
 }
 function afterSlideChange(){ render(); renderStrip(); syncForm(); save(); }
+
+function moveSlide(dir){
+  const d = deck();
+  const i = d.cur, j = i + dir;
+  if (j < 0 || j >= d.slides.length) return;
+  const t = d.slides[i]; d.slides[i] = d.slides[j]; d.slides[j] = t;
+  d.cur = j;
+  afterSlideChange();
+  toast(dir < 0 ? '한 칸 앞으로 옮겼어요' : '한 칸 뒤로 옮겼어요');
+}
 
 function addSlide(){
   const d = deck();
