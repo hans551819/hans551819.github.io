@@ -49,18 +49,18 @@
   .seg button.on{background:var(--accent); color:var(--accent-ink)}
   main{
     display:grid; grid-template-columns:minmax(0,1fr) 404px; gap:26px;
-    max-width:1460px; margin:0 auto; padding:20px 22px 40px; align-items:start;
+    max-width:1180px; margin:0 auto; padding:20px 22px 40px; align-items:start;
   }
   /* ---------- stage ---------- */
   .stagecol{position:sticky; top:70px; display:flex; flex-direction:column; gap:12px; min-width:0}
-  .stage{display:flex; justify-content:center; min-width:0}
+  .stage{display:flex; justify-content:center; min-width:0; max-width:560px; width:100%; margin:0 auto}
   .frame{
     aspect-ratio:4/5; width:100%; max-width:calc((100vh - 250px) * .8); max-height:calc(100vh - 250px);
     border-radius:12px; overflow:hidden; box-shadow:var(--shadow); background:#fff; position:relative;
     cursor:zoom-in;
   }
   .frame canvas{display:block; width:100%; height:100%}
-  .hint{display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:11.5px; color:var(--sub); font-weight:600; padding:0 2px}
+  .hint{display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:11.5px; color:var(--sub); font-weight:600; padding:0 2px; max-width:560px; width:100%; margin:0 auto}
   .hint b{color:var(--ink); font-weight:800}
   .hintleft{display:inline-flex; align-items:center; gap:7px}
   .chev{
@@ -69,7 +69,7 @@
     display:inline-flex; align-items:center; justify-content:center;
   }
   .chev:disabled{opacity:.35}
-  .strip{display:flex; gap:9px; overflow-x:auto; padding:4px 2px 6px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+  .strip{display:flex; gap:9px; overflow-x:auto; padding:4px 2px 6px; scrollbar-width:none; -webkit-overflow-scrolling:touch; max-width:560px; width:100%; margin:0 auto}
   .strip::-webkit-scrollbar{display:none}
   .thumb{
     position:relative; flex:0 0 auto; width:70px; padding:0; border:2px solid transparent; border-radius:9px;
@@ -87,7 +87,7 @@
     color:var(--sub); font-size:20px; cursor:pointer; display:flex; align-items:center; justify-content:center;
   }
   .add:active{background:var(--panel)}
-  .rowbtns{display:flex; gap:6px; flex-wrap:wrap}
+  .rowbtns{display:flex; gap:6px; flex-wrap:wrap; max-width:560px; width:100%; margin:0 auto}
   .rowbtns .btn{flex:1 1 0; padding:9px 6px; font-size:12px; border-radius:9px}
   /* ---------- panel ---------- */
   .card{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); margin-bottom:11px; overflow:hidden; transition:background .25s ease,border-color .25s ease}
