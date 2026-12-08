@@ -531,6 +531,9 @@
   function write(key, items){
     try{ localStorage.setItem(key, JSON.stringify({ v:VERSION, items:items })); }catch(e){}
   }
+  function writePub(){
+    try{ localStorage.setItem(LS.pub, JSON.stringify({ v:VERSION, date:pub.date, items:pub.items })); }catch(e){}
+  }
 
   /* ─────────── 발행 체크 (매일 초기화) ─────────── */
   var PUB_DEFAULT = [
@@ -549,7 +552,7 @@
     if(!pub.items.length){
       pub.items = PUB_DEFAULT.map(function(t){ return { id:uid(), text:t, done:false, base:true }; });
     }
-    write(LS.pub, pub.items);
+    writePub();
   }
 
   function renderPub(){
@@ -573,10 +576,10 @@
     var act = e.target.getAttribute("data-act");
     if(act === "toggle"){
       pub.items = pub.items.map(function(i){ return i.id === id ? { id:i.id, text:i.text, done:!i.done, base:!!i.base } : i; });
-      write(LS.pub, pub.items); renderPub();
+      writePub(); renderPub();
     }else if(act === "del"){
       pub.items = pub.items.filter(function(i){ return i.id !== id; });
-      write(LS.pub, pub.items); renderPub();
+      writePub(); renderPub();
     }
   });
   $("pub-add").addEventListener("click", function(){ addPub(); });
@@ -585,7 +588,7 @@
     var el = $("pub-input");
     var t = el.value.trim(); if(!t) return;
     pub.items.push({ id:uid(), text:t, done:false, base:false });
-    write(LS.pub, pub.items); el.value = ""; renderPub();
+    writePub(); el.value = ""; renderPub();
   }
 
   /* ─────────── 체험단 스케줄 ─────────── */
